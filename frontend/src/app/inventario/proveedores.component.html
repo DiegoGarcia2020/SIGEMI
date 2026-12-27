@@ -1,0 +1,112 @@
+<div class="pagina">
+  <header class="encabezado">
+    <h1>Proveedores</h1>
+    <button matButton="filled" type="button" (click)="abrir(null)">Nuevo proveedor</button>
+  </header>
+  <div class="filtros">
+    <mat-form-field class="buscador" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Buscar por nombre o RUC</mat-label>
+      <input matInput [formControl]="busqueda" autocomplete="off" />
+    </mat-form-field>
+  </div>
+  <p class="mensaje-lista" role="status">{{ mensaje() }}</p>
+
+  @if (mensajeError()) {
+    <p class="error" role="alert">{{ mensajeError() }}</p>
+    <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+  } @else if (visibles(); as lista) {
+    @if (lista.length) {
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Teléfono</th>
+            <th scope="col">RUC</th>
+            <th scope="col"><span class="oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (proveedor of lista; track proveedor.idProveedor) {
+            <tr>
+              <td>{{ proveedor.nombreProveedor }}</td>
+              <td>{{ proveedor.telefono }}</td>
+              <td>{{ proveedor.ruc }}</td>
+              <td class="acciones-fila">
+                <button
+                  type="button"
+                  [attr.aria-label]="'Editar ' + proveedor.nombreProveedor"
+                  (click)="abrir(proveedor)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Desactivar ' + proveedor.nombreProveedor"
+                  (click)="desactivar(proveedor)"
+                >
+                  Desactivar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="secundario">
+        {{
+          busqueda.value ? 'No hay proveedores con ese nombre o RUC.' : 'Todavía no hay proveedores. Crea el primero.'
+        }}
+      </p>
+    }
+  } @else {
+    <p class="secundario">Cargando los proveedores…</p>
+  }
+</div>
+
+<ng-template #plantillaFormulario>
+  <h2 mat-dialog-title>{{ editado() ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-dialog-content>
+      <div class="campos">
+        <mat-form-field class="completo" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nombre</mat-label>
+          <input
+            matInput
+            id="proveedor-nombre"
+            formControlName="nombreProveedor"
+            maxlength="100"
+            autocomplete="off"
+            cdkFocusInitial
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Teléfono (opcional)</mat-label>
+          <input
+            matInput
+            id="proveedor-telefono"
+            formControlName="telefono"
+            inputmode="tel"
+            maxlength="15"
+            autocomplete="off"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>RUC (opcional)</mat-label>
+          <input
+            matInput
+            id="proveedor-ruc"
+            formControlName="ruc"
+            inputmode="numeric"
+            maxlength="13"
+            autocomplete="off"
+          />
+        </mat-form-field>
+      </div>
+      <p class="error" role="alert">{{ errorFormulario() }}</p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>Cancelar <kbd>Esc</kbd></button>
+      <button matButton="filled" type="submit" [disabled]="guardando()">Guardar proveedor</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>

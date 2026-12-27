@@ -1,0 +1,19 @@
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 440px));
+  gap: 48px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.elegido {
+  padding: 10px 14px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 6px;
+}

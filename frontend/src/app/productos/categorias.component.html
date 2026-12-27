@@ -1,0 +1,83 @@
+<div class="pagina">
+  <header class="encabezado">
+    <h1>Categorías</h1>
+    <button matButton="filled" type="button" (click)="abrir(null)">Nueva categoría</button>
+  </header>
+  <mat-checkbox [formControl]="verDesactivadas">Ver desactivadas</mat-checkbox>
+  <p class="mensaje-lista" role="status">{{ mensaje() }}</p>
+
+  @if (mensajeError()) {
+    <p class="error" role="alert">{{ mensajeError() }}</p>
+    <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+  } @else if (visibles(); as lista) {
+    @if (lista.length) {
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col"><span class="oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (categoria of lista; track categoria.idCategoria) {
+            <tr>
+              <td>
+                {{ categoria.nombreCategoria }}
+                @if (!categoria.activo) {
+                  <span class="etiqueta-texto">Desactivada</span>
+                }
+              </td>
+              <td class="acciones-fila">
+                @if (categoria.activo) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Editar ' + categoria.nombreCategoria"
+                    (click)="abrir(categoria)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Desactivar ' + categoria.nombreCategoria"
+                    (click)="desactivar(categoria)"
+                  >
+                    Desactivar
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Volver a activar ' + categoria.nombreCategoria"
+                    (click)="reactivar(categoria)"
+                  >
+                    Volver a activar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="secundario">No hay categorías activas. Crea una para poder registrar productos.</p>
+    }
+  } @else {
+    <p class="secundario">Cargando las categorías…</p>
+  }
+</div>
+
+<ng-template #plantillaFormulario>
+  <h2 mat-dialog-title>{{ editada() ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-dialog-content>
+      <mat-form-field class="ancho" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="nombreCategoria" maxlength="50" autocomplete="off" cdkFocusInitial />
+      </mat-form-field>
+      <p class="error" role="alert">{{ errorFormulario() }}</p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>Cancelar <kbd>Esc</kbd></button>
+      <button matButton="filled" type="submit" [disabled]="guardando()">Guardar categoría</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>

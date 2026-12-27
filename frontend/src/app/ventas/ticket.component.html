@@ -1,0 +1,51 @@
+@if (ticket(); as venta) {
+  <article aria-labelledby="titulo-ticket">
+    <h1 id="titulo-ticket">Venta {{ venta.idVenta }} registrada</h1>
+    <p class="secundario">{{ venta.fechaVenta | date: 'dd/MM/yyyy, HH:mm' }}. Atendió {{ venta.cajero }}</p>
+
+    <ul [class.dos-columnas]="venta.lineas.length > 8">
+      @for (linea of venta.lineas; track $index) {
+        <li>
+          <span class="producto">{{ linea.cantidad }} × {{ linea.nombreProducto }}</span>
+          <span>{{ linea.subtotal | currency }}</span>
+        </li>
+      }
+    </ul>
+
+    <dl class="datos">
+      <div>
+        <dt>Total</dt>
+        <dd class="total">{{ venta.totalVenta | currency }}</dd>
+      </div>
+      @if (venta.montoRecibido !== null) {
+        <div>
+          <dt>Recibido</dt>
+          <dd>{{ venta.montoRecibido | currency }}</dd>
+        </div>
+        <div class="entrega">
+          <dt>Entrega de cambio</dt>
+          <dd>{{ venta.cambio | currency }}</dd>
+        </div>
+      } @else {
+        <div>
+          <dt>Transferencia</dt>
+          <dd>{{ venta.referenciaTransferencia || 'Sin número de comprobante' }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="secundario">Documento no tributario</p>
+  </article>
+
+  <div class="acciones no-imprimir">
+    <button matButton="outlined" type="button" (click)="imprimir()">Imprimir</button>
+    <button #botonNueva matButton="filled" type="button" (click)="nuevaVenta()">Nueva venta <kbd>Enter</kbd></button>
+  </div>
+} @else if (mensajeError()) {
+  <p class="error" role="alert">{{ mensajeError() }}</p>
+  <div class="acciones">
+    <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+    <button matButton="filled" type="button" (click)="nuevaVenta()">Nueva venta</button>
+  </div>
+} @else {
+  <p class="secundario">Cargando el ticket…</p>
+}

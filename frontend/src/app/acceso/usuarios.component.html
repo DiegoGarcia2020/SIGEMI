@@ -1,0 +1,150 @@
+<div class="pagina">
+  <header class="encabezado">
+    <h1>Usuarios</h1>
+    <button matButton="filled" type="button" (click)="abrir(null)">Nuevo usuario</button>
+  </header>
+  <p class="mensaje-lista" role="status">{{ mensaje() }}</p>
+  <p class="error" role="alert">{{ errorAccion() }}</p>
+
+  @if (errorCarga()) {
+    <p class="error" role="alert">{{ errorCarga() }}</p>
+    <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+  } @else if (usuarios(); as lista) {
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Usuario</th>
+          <th scope="col">Rol</th>
+          <th scope="col">Último acceso</th>
+          <th scope="col"><span class="oculto">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (usuario of lista; track usuario.idUsuario) {
+          <tr>
+            <td>
+              {{ usuario.nombreCompleto }}
+              @if (!usuario.activo) {
+                <span class="etiqueta-texto">Desactivado</span>
+              }
+            </td>
+            <td>{{ usuario.nombreUsuario }}</td>
+            <td>{{ usuario.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Cajero' }}</td>
+            <td>{{ (usuario.ultimoAcceso | date: 'dd/MM/yyyy, HH:mm') || 'Nunca' }}</td>
+            <td class="acciones-fila">
+              @if (usuario.activo) {
+                <button type="button" [attr.aria-label]="'Editar ' + usuario.nombreCompleto" (click)="abrir(usuario)">
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Cambiar la contraseña de ' + usuario.nombreCompleto"
+                  (click)="abrirContrasena(usuario)"
+                >
+                  Contraseña
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Desactivar ' + usuario.nombreCompleto"
+                  (click)="desactivar(usuario)"
+                >
+                  Desactivar
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="secundario">Cargando los usuarios…</p>
+  }
+</div>
+
+<ng-template #plantillaUsuario>
+  <h2 mat-dialog-title>{{ editado() ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-dialog-content>
+      <div class="campos">
+        <mat-form-field class="completo" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nombre completo</mat-label>
+          <input
+            matInput
+            id="usuario-completo"
+            formControlName="nombreCompleto"
+            maxlength="100"
+            autocomplete="off"
+            cdkFocusInitial
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Usuario para entrar</mat-label>
+          <input matInput id="usuario-nombre" formControlName="nombreUsuario" maxlength="30" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Rol</mat-label>
+          <mat-select id="usuario-rol" formControlName="rol">
+            <mat-option value="CAJERO">Cajero</mat-option>
+            <mat-option value="ADMINISTRADOR">Administrador</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (!editado()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Contraseña</mat-label>
+            <input
+              matInput
+              id="usuario-contrasena"
+              formControlName="contrasena"
+              [type]="formulario.value.mostrar ? 'text' : 'password'"
+              maxlength="72"
+              autocomplete="new-password"
+            />
+          </mat-form-field>
+          <mat-checkbox formControlName="mostrar">Mostrar contraseña</mat-checkbox>
+        }
+      </div>
+      <p class="secundario">
+        {{
+          editado()
+            ? 'Si cambias el rol, tendrá que volver a entrar.'
+            : 'La contraseña lleva 8 caracteres o más. Entrégala solo a esa persona.'
+        }}
+      </p>
+      <p class="error" role="alert">{{ errorFormulario() }}</p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>Cancelar <kbd>Esc</kbd></button>
+      <button matButton="filled" type="submit" [disabled]="guardando()">Guardar usuario</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>
+
+<ng-template #plantillaContrasena>
+  @if (editado(); as usuario) {
+    <h2 mat-dialog-title>Cambiar contraseña</h2>
+    <form [formGroup]="formularioContrasena" (ngSubmit)="cambiarContrasena(usuario)">
+      <mat-dialog-content>
+        <p>{{ usuario.nombreCompleto }} tendrá que volver a entrar con la contraseña nueva.</p>
+        <mat-form-field class="ancho" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Contraseña nueva</mat-label>
+          <input
+            matInput
+            id="contrasena-nueva"
+            formControlName="contrasena"
+            [type]="formularioContrasena.value.mostrar ? 'text' : 'password'"
+            maxlength="72"
+            autocomplete="new-password"
+            cdkFocusInitial
+          />
+        </mat-form-field>
+        <mat-checkbox formControlName="mostrar">Mostrar contraseña</mat-checkbox>
+        <p class="error" role="alert">{{ errorFormulario() }}</p>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button matButton type="button" mat-dialog-close>Cancelar <kbd>Esc</kbd></button>
+        <button matButton="filled" type="submit" [disabled]="guardando()">Cambiar contraseña</button>
+      </mat-dialog-actions>
+    </form>
+  }
+</ng-template>

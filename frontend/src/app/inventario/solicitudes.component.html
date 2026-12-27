@@ -1,0 +1,57 @@
+<div class="pagina">
+  <h1>Productos solicitados</h1>
+  <p class="secundario">Lo que piden los clientes y no hay. Si ya está anotado, se suma un pedido.</p>
+  <form [formGroup]="formulario" (ngSubmit)="anotar()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Producto que pidió el cliente</mat-label>
+      <input #campoDescripcion matInput formControlName="descripcion" maxlength="100" autocomplete="off" />
+    </mat-form-field>
+    <button matButton="filled" type="submit" [disabled]="guardando()">Anotar</button>
+  </form>
+  <p class="mensaje-lista" role="status">{{ mensaje() }}</p>
+  <p class="error" role="alert">{{ errorAccion() }}</p>
+
+  @if (esAdministrador) {
+    @if (errorCarga()) {
+      <p class="error" role="alert">{{ errorCarga() }}</p>
+      <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+    } @else if (solicitudes(); as lista) {
+      @if (lista.length) {
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" class="numero">Veces</th>
+              <th scope="col">Último pedido</th>
+              <th scope="col"><span class="oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (solicitud of lista; track solicitud.idSolicitud) {
+              <tr>
+                <td>{{ solicitud.descripcionProducto }}</td>
+                <td class="numero">
+                  <strong>{{ solicitud.numeroSolicitudes }}</strong>
+                </td>
+                <td>{{ solicitud.fechaUltimaSolicitud | date: 'dd/MM/yyyy, HH:mm' }}</td>
+                <td class="acciones-fila">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Ya se atendió ' + solicitud.descripcionProducto"
+                    (click)="atender(solicitud)"
+                  >
+                    Ya se atendió
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="secundario">No hay pedidos pendientes.</p>
+      }
+    } @else {
+      <p class="secundario">Cargando los pedidos…</p>
+    }
+  }
+</div>

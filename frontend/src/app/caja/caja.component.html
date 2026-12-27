@@ -1,0 +1,113 @@
+<div class="pagina">
+  @if (cierre(); as resultado) {
+    <header>
+      <h1>Caja cerrada</h1>
+      <p class="secundario">{{ resultado.fechaCierre | date: "EEEE d 'de' MMMM, HH:mm" }}</p>
+    </header>
+    @if (avisoRespaldo()) {
+      <p class="aviso" role="alert">{{ avisoRespaldo() }}</p>
+    }
+    <dl class="datos">
+      <div>
+        <dt>Monto inicial</dt>
+        <dd>{{ resultado.montoInicial | currency }}</dd>
+      </div>
+      <div>
+        <dt>Ventas en efectivo</dt>
+        <dd>{{ resultado.ventasEfectivo | currency }}</dd>
+      </div>
+      <div>
+        <dt>Ventas por transferencia</dt>
+        <dd>{{ resultado.ventasTransferencia | currency }}</dd>
+      </div>
+      <div>
+        <dt>Efectivo esperado</dt>
+        <dd>{{ resultado.efectivoEsperado | currency }}</dd>
+      </div>
+      <div>
+        <dt>Efectivo contado</dt>
+        <dd>{{ resultado.efectivoContado | currency }}</dd>
+      </div>
+    </dl>
+    <ng-container [ngTemplateOutlet]="cuadre" [ngTemplateOutletContext]="{ $implicit: resultado.diferencia }" />
+    <p class="error" role="alert">{{ mensajeError() }}</p>
+    <div class="acciones">
+      <button matButton="outlined" type="button" (click)="cierre.set(null)">Abrir otra caja</button>
+      <button matButton="filled" type="button" (click)="descargarComprobante()">Descargar comprobante</button>
+    </div>
+  } @else if (caja(); as abierta) {
+    <header>
+      <h1>Caja abierta</h1>
+      <p class="secundario">Desde el {{ abierta.fechaApertura | date: "EEEE d 'de' MMMM, HH:mm" }}</p>
+    </header>
+    @if (cajaPendiente()) {
+      <p class="aviso">{{ cajaPendiente() }}</p>
+    }
+    <div class="columnas">
+      <dl class="datos">
+        <div>
+          <dt>Monto inicial</dt>
+          <dd>{{ abierta.montoInicial | currency }}</dd>
+        </div>
+        <div>
+          <dt>Ventas en efectivo</dt>
+          <dd>{{ ventasEfectivo() | currency }}</dd>
+        </div>
+        <div>
+          <dt>Efectivo esperado</dt>
+          <dd>{{ abierta.efectivoAcumulado | currency }}</dd>
+        </div>
+      </dl>
+      @if (esAdministrador) {
+        <form [formGroup]="conteo" (ngSubmit)="cerrarCaja()">
+          <mat-form-field appearance="outline">
+            <mat-label>Efectivo contado</mat-label>
+            <input matInput class="numero" inputmode="decimal" autocomplete="off" formControlName="efectivoContado" />
+          </mat-form-field>
+          @if (diferencia() !== null) {
+            <ng-container [ngTemplateOutlet]="cuadre" [ngTemplateOutletContext]="{ $implicit: diferencia() }" />
+          } @else {
+            <p class="secundario">Cuenta el dinero de la caja y escríbelo para ver la diferencia.</p>
+          }
+          <p class="error" role="alert">{{ mensajeError() }}</p>
+          <button matButton="filled" type="submit" [disabled]="guardando()">Cerrar caja</button>
+        </form>
+      } @else {
+        <div class="vender">
+          <p>El Administrador cierra la caja al final del día.</p>
+          <a matButton="filled" routerLink="/venta">Vender</a>
+        </div>
+      }
+    </div>
+  } @else if (caja() === null) {
+    <header>
+      <h1>Abrir la caja</h1>
+      <p class="secundario">Cuenta el dinero con el que empieza el día.</p>
+    </header>
+    <form class="apertura" [formGroup]="apertura" (ngSubmit)="abrirCaja()">
+      <mat-form-field appearance="outline">
+        <mat-label>Monto inicial</mat-label>
+        <input matInput class="numero" inputmode="decimal" autocomplete="off" formControlName="montoInicial" />
+      </mat-form-field>
+      <p class="error" role="alert">{{ mensajeError() }}</p>
+      <button matButton="filled" type="submit" [disabled]="guardando()">Abrir caja</button>
+    </form>
+  } @else if (mensajeError()) {
+    <p class="error" role="alert">{{ mensajeError() }}</p>
+    <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+  } @else {
+    <p class="secundario">Consultando la caja…</p>
+  }
+</div>
+
+<ng-template #cuadre let-monto>
+  <p class="cuadre" aria-live="polite">
+    @if (monto < 0) {
+      <span>Falta</span><strong class="error">{{ -monto | currency }}</strong>
+    } @else if (monto > 0) {
+      <span>Sobra</span><strong>{{ monto | currency }}</strong>
+    } @else {
+      <span>La caja cuadra</span><strong>{{ 0 | currency }}</strong>
+    }
+  </p>
+</ng-template>

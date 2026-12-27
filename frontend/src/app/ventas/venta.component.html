@@ -1,0 +1,200 @@
+@if (caja() === undefined) {
+  <div class="pagina">
+    @if (errorCaja()) {
+      <p class="error" role="alert">{{ errorCaja() }}</p>
+      <button matButton="outlined" type="button" (click)="consultarCaja()">Reintentar</button>
+    } @else {
+      <p class="secundario">Consultando la caja…</p>
+    }
+  </div>
+} @else if (caja() === null) {
+  <div class="pagina sin-caja">
+    <h1>Abra la caja para vender</h1>
+    <p class="secundario">Escribe el dinero con el que empieza el día y vuelve a esta pantalla.</p>
+    <a matButton="filled" routerLink="/caja">Ir a Caja</a>
+  </div>
+} @else {
+  <section class="productos" aria-label="Productos de la venta">
+    <h1>Vender</h1>
+    @if (cajaPendiente()) {
+      <p class="aviso">{{ cajaPendiente() }}</p>
+    }
+    <div class="buscador">
+      <label for="busqueda">Código o nombre del producto</label>
+      <input
+        #campoBusqueda
+        id="busqueda"
+        class="campo"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="resultados"
+        [attr.aria-expanded]="resultados() !== null"
+        [attr.aria-activedescendant]="resultados() ? 'resultado-' + opcion() : null"
+        autocomplete="off"
+        placeholder="Escanea o escribe"
+        [formControl]="busqueda"
+        (keydown)="atenderTeclaBusqueda($event)"
+      />
+      <ul id="resultados" role="listbox" aria-label="Productos encontrados" [hidden]="!resultados()">
+        @for (producto of resultados()?.productos; track producto.idProducto; let i = $index) {
+          <li
+            role="option"
+            [id]="'resultado-' + i"
+            [attr.aria-selected]="i === opcion()"
+            (mousedown)="$event.preventDefault()"
+            (click)="elegirOpcion(i)"
+          >
+            <span>
+              {{ producto.nombreProducto }}
+              @if (producto.idProductoPaquete) {
+                <span class="suelto">Suelto</span>
+              }
+            </span>
+            <span
+              class="numero"
+              [class.error]="producto.stock === 0"
+              [class.aviso]="producto.stockBajo && producto.stock > 0"
+            >
+              {{ producto.stock === 0 ? 'Agotado' : producto.stock + ' en stock' }}
+            </span>
+            <strong class="numero">{{ producto.precioVenta | currency }}</strong>
+          </li>
+        } @empty {
+          <li
+            role="option"
+            id="resultado-0"
+            aria-selected="true"
+            (mousedown)="$event.preventDefault()"
+            (click)="elegirOpcion(0)"
+          >
+            <span>No está «{{ resultados()?.texto }}». Anotar como solicitado</span>
+            <kbd>Enter</kbd>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <p
+      class="mensaje"
+      role="status"
+      [class.error]="aviso()?.tipo === 'error'"
+      [class.aviso]="aviso()?.tipo === 'aviso'"
+    >
+      {{ aviso()?.texto }}
+    </p>
+
+    <div class="lista">
+      @if (lineas().length === 0) {
+        <p class="secundario vacia">Agrega el primer producto para empezar la venta.</p>
+      } @else {
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" class="numero">Precio</th>
+              <th scope="col" class="numero">Cantidad</th>
+              <th scope="col" class="numero">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linea of lineas(); track linea.producto.idProducto; let i = $index) {
+              <tr [class.elegida]="i === lineaElegida()" [attr.aria-current]="i === lineaElegida() ? 'true' : null">
+                <td>
+                  {{ linea.producto.nombreProducto }}
+                  @if (linea.producto.idProductoPaquete) {
+                    <span class="suelto">Suelto</span>
+                  }
+                </td>
+                <td class="numero">{{ linea.producto.precioVenta | currency }}</td>
+                <td class="numero">
+                  <span class="cantidad">
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      [attr.aria-label]="'Quitar una unidad de ' + linea.producto.nombreProducto"
+                      (click)="cambiarConRaton(i, -1)"
+                    >
+                      −
+                    </button>
+                    <strong>{{ linea.cantidad }}</strong>
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      [attr.aria-label]="'Agregar una unidad de ' + linea.producto.nombreProducto"
+                      (click)="cambiarConRaton(i, 1)"
+                    >
+                      +
+                    </button>
+                  </span>
+                </td>
+                <td class="numero">{{ linea.cantidad * linea.producto.precioVenta | currency }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    <p class="atajos">
+      <span><kbd>F2</kbd> Buscar</span>
+      <span><kbd>Enter</kbd> Agregar</span>
+      <span><kbd>↑</kbd> <kbd>↓</kbd> Elegir</span>
+      <span><kbd>+</kbd> <kbd>−</kbd> Cantidad</span>
+      <span><kbd>Supr</kbd> Quitar</span>
+      <span><kbd>Esc</kbd> Limpiar</span>
+    </p>
+  </section>
+
+  <form class="cobro" aria-label="Cobro" [formGroup]="pago" (ngSubmit)="confirmarVenta()">
+    <div class="sigemi-etiqueta">
+      <span>{{ tituloTotal() }}</span>
+      <strong [class.largo]="total() >= 1000">{{ total() | currency }}</strong>
+    </div>
+
+    <div role="group" aria-labelledby="titulo-pago">
+      <p id="titulo-pago" class="etiqueta">Forma de pago <kbd>F8</kbd></p>
+      <div class="formas">
+        <button type="button" [attr.aria-pressed]="formaPago() === 'EFECTIVO'" (click)="elegirFormaPago('EFECTIVO')">
+          Efectivo
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="formaPago() === 'TRANSFERENCIA'"
+          (click)="elegirFormaPago('TRANSFERENCIA')"
+        >
+          Transferencia
+        </button>
+      </div>
+    </div>
+
+    @if (formaPago() === 'EFECTIVO') {
+      <div>
+        <label for="recibido">Recibido <kbd>F4</kbd></label>
+        <input
+          #campoRecibido
+          id="recibido"
+          class="campo dinero"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0,00"
+          formControlName="recibido"
+        />
+      </div>
+      <p class="cambio" aria-live="polite" [class.error]="falta()">
+        <span>{{ falta() ? 'Falta' : 'Cambio' }}</span>
+        <strong>{{ cambio() | currency }}</strong>
+      </p>
+    } @else {
+      <mat-checkbox #casillaBanco formControlName="bancoConfirmado">Vi el aviso del banco</mat-checkbox>
+      <div>
+        <label for="referencia">Número de comprobante (opcional)</label>
+        <input id="referencia" class="campo" maxlength="30" autocomplete="off" formControlName="referencia" />
+      </div>
+    }
+
+    <p class="mensaje error" role="alert">{{ errorPago() }}</p>
+    <button matButton="filled" class="confirmar" type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Confirmar venta' }} <kbd>F9</kbd>
+    </button>
+  </form>
+}

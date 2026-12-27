@@ -1,0 +1,284 @@
+<div class="pagina">
+  <header class="encabezado">
+    <h1>Productos</h1>
+    @if (esAdministrador) {
+      <button matButton="filled" type="button" (click)="crear()">Nuevo producto</button>
+    }
+  </header>
+
+  <div class="filtros">
+    <mat-form-field class="buscador" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Buscar por nombre o código</mat-label>
+      <input matInput [formControl]="busqueda" autocomplete="off" />
+    </mat-form-field>
+    @if (esAdministrador) {
+      <mat-checkbox [formControl]="verDesactivados">Ver desactivados</mat-checkbox>
+    }
+  </div>
+  <p class="mensaje-lista" role="status">{{ mensaje() }}</p>
+
+  @if (mensajeError()) {
+    <p class="error" role="alert">{{ mensajeError() }}</p>
+    @if (esAdministrador) {
+      <button matButton="outlined" type="button" (click)="cargar()">Reintentar</button>
+    }
+  } @else if (!esAdministrador) {
+    @if (encontrados(); as lista) {
+      @if (lista.length) {
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Categoría</th>
+              <th scope="col" class="numero">Precio</th>
+              <th scope="col" class="numero">Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (producto of lista; track producto.idProducto) {
+              <tr>
+                <td>
+                  {{ producto.nombreProducto }}
+                  @if (producto.idProductoPaquete) {
+                    <span class="etiqueta-texto">Suelto</span>
+                  }
+                  <span class="codigo">{{ producto.codigoBarras }}</span>
+                </td>
+                <td>{{ producto.categoria }}</td>
+                <td class="numero">
+                  <strong>{{ producto.precioVenta | currency }}</strong>
+                </td>
+                <td class="numero" [class.error]="!producto.stock" [class.aviso]="producto.stock && producto.stockBajo">
+                  {{ producto.stock || 'Agotado' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (lista.length === maximoBusqueda) {
+          <p class="secundario pie">
+            Se muestran los primeros {{ maximoBusqueda }}. Escribe más letras para encontrarlo.
+          </p>
+        }
+      } @else {
+        <p class="secundario">No hay productos con ese nombre o código.</p>
+      }
+    } @else {
+      <p class="secundario">Escribe el nombre o escanea el código para ver el precio y el stock.</p>
+    }
+  } @else if (productos() === undefined) {
+    <p class="secundario">Cargando los productos…</p>
+  } @else if (visibles().length) {
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th scope="col">Producto</th>
+          <th scope="col">Categoría</th>
+          <th scope="col" class="numero">Costo</th>
+          <th scope="col" class="numero">Precio</th>
+          <th scope="col" class="numero">Stock</th>
+          <th scope="col"><span class="oculto">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (producto of visibles(); track producto.idProducto) {
+          <tr>
+            <td>
+              {{ producto.nombreProducto }}
+              @if (producto.idProductoPaquete) {
+                <span class="etiqueta-texto">Suelto</span>
+              }
+              @if (!producto.activo) {
+                <span class="etiqueta-texto">Desactivado</span>
+              }
+              <span class="codigo">{{ producto.codigoBarras }}</span>
+            </td>
+            <td>{{ producto.categoria }}</td>
+            <td class="numero">{{ producto.costo | currency }}</td>
+            <td class="numero">
+              <strong>{{ producto.precioVenta | currency }}</strong>
+            </td>
+            <td
+              class="numero"
+              [class.error]="!producto.stock"
+              [class.aviso]="producto.stock && producto.stock <= producto.stockMinimo"
+            >
+              {{ producto.stock || 'Agotado' }}
+            </td>
+            <td class="acciones-fila">
+              @if (producto.activo) {
+                <button
+                  type="button"
+                  [attr.aria-label]="'Cambiar el precio de ' + producto.nombreProducto"
+                  (click)="abrirPrecio(producto)"
+                >
+                  Precio
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Editar ' + producto.nombreProducto"
+                  (click)="editar(producto)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Desactivar ' + producto.nombreProducto"
+                  (click)="desactivar(producto)"
+                >
+                  Desactivar
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  [attr.aria-label]="'Volver a activar ' + producto.nombreProducto"
+                  (click)="reactivar(producto)"
+                >
+                  Volver a activar
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="secundario">
+      {{ busqueda.value ? 'No hay productos con ese nombre o código.' : 'Todavía no hay productos. Crea el primero.' }}
+    </p>
+  }
+</div>
+
+<ng-template #plantillaProducto>
+  <h2 mat-dialog-title>{{ editado() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-dialog-content>
+      <div class="campos">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Código</mat-label>
+          <input
+            matInput
+            id="producto-codigo"
+            formControlName="codigoBarras"
+            maxlength="30"
+            autocomplete="off"
+            cdkFocusInitial
+            (keydown.enter)="$event.preventDefault()"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Categoría</mat-label>
+          <mat-select id="producto-categoria" formControlName="idCategoria">
+            @for (categoria of categoriasElegibles(); track categoria.idCategoria) {
+              <mat-option [value]="categoria.idCategoria">{{ categoria.nombreCategoria }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="completo" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nombre</mat-label>
+          <input matInput id="producto-nombre" formControlName="nombreProducto" maxlength="100" autocomplete="off" />
+        </mat-form-field>
+        <div class="montos completo">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Costo</mat-label>
+            <input
+              matInput
+              id="producto-costo"
+              class="numero"
+              formControlName="costo"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Precio de venta</mat-label>
+            <input
+              matInput
+              id="producto-precio"
+              class="numero"
+              formControlName="precioVenta"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Stock mínimo</mat-label>
+            <input
+              matInput
+              id="producto-minimo"
+              class="numero"
+              formControlName="stockMinimo"
+              inputmode="numeric"
+              placeholder="5"
+              autocomplete="off"
+            />
+          </mat-form-field>
+        </div>
+        <mat-checkbox class="completo" formControlName="esSuelto">Se vende suelto, sale de un paquete</mat-checkbox>
+        @if (esSuelto()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Paquete del que sale</mat-label>
+            <input
+              matInput
+              id="producto-paquete"
+              formControlName="paquete"
+              autocomplete="off"
+              [matAutocomplete]="listaPaquetes"
+            />
+            <mat-autocomplete #listaPaquetes [displayWith]="mostrarPaquete">
+              @for (paquete of paquetes(); track paquete.idProducto) {
+                <mat-option [value]="paquete">{{ paquete.nombreProducto }}</mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Unidades que trae</mat-label>
+            <input
+              matInput
+              id="producto-unidades"
+              class="numero"
+              formControlName="unidadesPorPaquete"
+              inputmode="numeric"
+              autocomplete="off"
+            />
+          </mat-form-field>
+        }
+      </div>
+      @if (!editado()) {
+        <p class="secundario">Empieza sin stock. Las unidades se suman al registrar un ingreso.</p>
+      }
+      <p class="error" role="alert">{{ errorFormulario() }}</p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>Cancelar <kbd>Esc</kbd></button>
+      <button matButton="filled" type="submit" [disabled]="guardando()">Guardar producto</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>
+
+<ng-template #plantillaPrecio>
+  @if (editado(); as producto) {
+    <h2 mat-dialog-title>Cambiar precio</h2>
+    <form [formGroup]="formularioPrecio" (ngSubmit)="cambiarPrecio(producto)">
+      <mat-dialog-content>
+        <p>{{ producto.nombreProducto }}. Costo: {{ producto.costo | currency }}</p>
+        <mat-form-field class="ancho" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Precio de venta</mat-label>
+          <input
+            matInput
+            class="numero"
+            formControlName="precioVenta"
+            inputmode="decimal"
+            autocomplete="off"
+            cdkFocusInitial
+          />
+        </mat-form-field>
+        <p class="error" role="alert">{{ errorFormulario() }}</p>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button matButton type="button" mat-dialog-close>Cancelar <kbd>Esc</kbd></button>
+        <button matButton="filled" type="submit" [disabled]="guardando()">Cambiar precio</button>
+      </mat-dialog-actions>
+    </form>
+  }
+</ng-template>
