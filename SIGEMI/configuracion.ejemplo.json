@@ -1,0 +1,8 @@
+{
+  "Servidor": ".\\SQLEXPRESS",
+  "BaseDatos": "SIGEMI_DESARROLLO",
+  "NombreLocal": "Minimarket",
+  "CarpetaRespaldos": "C:\\SIGEMI\\respaldos",
+  "ClaveAppCifrada": "la escribe base-datos\\sqlserver\\configurar.ps1",
+  "ClaveAdminCifrada": "la escribe base-datos\\sqlserver\\configurar.ps1"
+}

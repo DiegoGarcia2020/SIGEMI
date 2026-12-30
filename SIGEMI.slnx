@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="SIGEMI.Datos/SIGEMI.Datos.csproj" />
+  <Project Path="SIGEMI.Entidades/SIGEMI.Entidades.csproj" />
+  <Project Path="SIGEMI.Negocio/SIGEMI.Negocio.csproj" />
+  <Project Path="SIGEMI.Pruebas/SIGEMI.Pruebas.csproj" />
+  <Project Path="SIGEMI/SIGEMI.csproj" />
+</Solution>

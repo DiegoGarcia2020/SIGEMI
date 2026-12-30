@@ -1,3 +1,13 @@
 .idea/
 *.dump
 .env
+
+# .NET (A13, E59)
+bin/
+obj/
+.vs/
+*.user
+*.bak
+TestResults/
+coverage.json
+SIGEMI/configuracion.json
