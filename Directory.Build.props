@@ -1,0 +1,14 @@
+<Project>
+  <!-- SIGEMI - Opciones comunes de todos los proyectos (A13 v2.0, E58). Va en la raiz del repositorio. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Necesario para que la compilacion avise de los using sin uso (IDE0005) -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- E21 pide documentar solo los servicios: no se exige en todo lo publico -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
