@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <!-- Impide que un formulario use un DAO (A5, DA-01; A13, E28) -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SIGEMI.Entidades/SIGEMI.Entidades.csproj" />
+    <ProjectReference Include="../SIGEMI.Negocio/SIGEMI.Negocio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="configuracion.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="recuperar-administrador.bat" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
